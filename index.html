@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>VR Auto-Rennspiel</title>
+<style>
+  body { margin:0; overflow:hidden; }
+  canvas { display:block; }
+  #info { position:absolute; top:10px; left:10px; color:white; font-family:Arial; font-size:18px; }
+</style>
+</head>
+<body>
+<div id="info">VR Auto-Rennspiel: Kopf drehen + Controller tippen</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/examples/jsm/webxr/VRButton.js"></script>
+
+<script>
+let scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.xr.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+// VR Button
+document.body.appendChild(THREE.VRButton.createButton(renderer));
+
+// Licht
+let light = new THREE.DirectionalLight(0xffffff,1);
+light.position.set(10,20,10);
+scene.add(light);
+
+// Straße
+const roadWidth = 6;
+let roadGeometry = new THREE.BoxGeometry(roadWidth,0.1,200);
+let roadMaterial = new THREE.MeshPhongMaterial({color:0x444444});
+let road = new THREE.Mesh(roadGeometry,roadMaterial);
+road.position.set(0,-0.05,-100);
+scene.add(road);
+
+// Spieler Auto = Kamera
+camera.position.set(0,1.5,0);
+
+// Hindernisse
+function createObstacle(x,z){
+  let geometry = new THREE.BoxGeometry(1,1,2);
+  let material = new THREE.MeshPhongMaterial({color:0xff0000});
+  let cube = new THREE.Mesh(geometry, material);
+  cube.position.set(x,0.5,z);
+  scene.add(cube);
+  return cube;
+}
+
+let obstacles = [];
+for(let i=0;i<15;i++){
+  let x = (Math.random()-0.5)*roadWidth*0.8;
+  let z = -10 - i*10;
+  obstacles.push(createObstacle(x,z));
+}
+
+// Steuerung: Controller / Touch
+let playerX = 0;
+window.addEventListener("touchstart", e=>{
+  if(e.touches[0].clientX < window.innerWidth/2) playerX -= 0.5;
+  else playerX += 0.5;
+  if(playerX < -roadWidth/2+0.5) playerX = -roadWidth/2+0.5;
+  if(playerX > roadWidth/2-0.5) playerX = roadWidth/2-0.5;
+});
+
+// Animation
+function animate(){
+  renderer.setAnimationLoop(render);
+}
+
+function render(){
+  camera.position.z -= 0.1; // Auto fährt vorwärts
+  camera.position.x = playerX;
+
+  // Hindernisse wiederholen
+  obstacles.forEach(obs=>{
+    if(obs.position.z - camera.position.z > 5) obs.position.z -= 200;
+  });
+
+  renderer.render(scene,camera);
+}
+
+animate();
+</script>
+</body>
+</html>
